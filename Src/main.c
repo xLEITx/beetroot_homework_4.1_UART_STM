@@ -43,6 +43,8 @@
 UART_HandleTypeDef huart2;
 
 /* USER CODE BEGIN PV */
+uint8_t rx_byte;
+volatile uint8_t is_blink_requested = 0;
 
 /* USER CODE END PV */
 
@@ -90,6 +92,19 @@ int main(void)
   MX_GPIO_Init();
   MX_USART2_UART_Init();
   /* USER CODE BEGIN 2 */
+  HAL_UART_Receive_IT(&huart2, &rx_byte, 1);
+  void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart){
+    if (huart->Instance == USART2)
+    {
+      if (rx_byte == '1')
+      {
+        is_blink_requested = 1;
+      }
+      HAL_UART_Receive_IT(&huart2, &rx_byte, 1);
+      
+    }
+    
+  }
 
   /* USER CODE END 2 */
 
@@ -97,6 +112,12 @@ int main(void)
   /* USER CODE BEGIN WHILE */
   while (1)
   {
+    if (is_blink_requested)
+    {
+      is_blink_requested = 0;
+      HAL_GPIO_TogglePin(GPIOA, GPIO_PIN_6);
+    }
+    
 
     /* USER CODE END WHILE */
 
@@ -186,12 +207,23 @@ static void MX_USART2_UART_Init(void)
   */
 static void MX_GPIO_Init(void)
 {
+  GPIO_InitTypeDef GPIO_InitStruct = {0};
   /* USER CODE BEGIN MX_GPIO_Init_1 */
 
   /* USER CODE END MX_GPIO_Init_1 */
 
   /* GPIO Ports Clock Enable */
   __HAL_RCC_GPIOA_CLK_ENABLE();
+
+  /*Configure GPIO pin Output Level */
+  HAL_GPIO_WritePin(GPIOA, GPIO_PIN_6, GPIO_PIN_RESET);
+
+  /*Configure GPIO pin : PA6 */
+  GPIO_InitStruct.Pin = GPIO_PIN_6;
+  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
+  GPIO_InitStruct.Pull = GPIO_NOPULL;
+  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
+  HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
 
   /* USER CODE BEGIN MX_GPIO_Init_2 */
 
